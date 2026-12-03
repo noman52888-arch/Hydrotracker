@@ -1,365 +1,537 @@
-```html
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Aqua3500 - 3.5L Water Tracker</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0284c7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Aqua3500" />
+  <title>Aqua3500 — 3.5L Water Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --goal-ml: 3500;
+      --glass-ml: 300;
+    }
 
-    <!-- Standalone Mobile App & PWA Metadata -->
-    <meta name="theme-color" content="#0284c7">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Aqua3500">
-    <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230284c7'/%3E%3Cpath d='M90 32C90 32 46 84 46 114C46 138.3 65.7 158 90 158C114.3 158 134 138.3 134 114C134 84 90 32 90 32Z' fill='%23ffffff'/%3E%3Cpath d='M72 116C72 125.9 80.1 134 90 134' stroke='%230284c7' stroke-width='7' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
-    <link id="dynamic-manifest-link" rel="manifest" href="">
+    body {
+      min-height: 100dvh;
+      background: radial-gradient(circle at 20% 10%, #0c4a6e 0%, #082f49 45%, #020617 100%);
+      color: #f8fafc;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+    }
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Canvas Confetti for Goal Celebration -->
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        slate: {
-                            850: '#151e2e',
-                            900: '#0f172a',
-                            950: '#090d16',
-                        },
-                        aqua: {
-                            400: '#38bdf8',
-                            500: '#0ea5e9',
-                            600: '#0284c7',
-                        }
-                    },
-                    animation: {
-                        'wave-slow': 'wave 6s linear infinite',
-                        'wave-fast': 'wave 3.5s linear infinite',
-                        'float': 'float 3s ease-in-out infinite',
-                    },
-                    keyframes: {
-                        wave: {
-                            '0%': { transform: 'translateX(0)' },
-                            '100%': { transform: 'translateX(-50%)' },
-                        },
-                        float: {
-                            '0%, 100%': { transform: 'translateY(0)' },
-                            '50%': { transform: 'translateY(-4px)' },
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Custom Scrollbar for Logs */
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: rgba(15, 23, 42, 0.5);
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(56, 189, 248, 0.3);
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(56, 189, 248, 0.6);
-        }
+    .bg-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
 
-        /* Animated Water Wave Container */
-        .water-tank {
-            position: relative;
-            overflow: hidden;
-            box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.6), 0 0 30px rgba(14, 165, 233, 0.15);
-        }
+    .orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(65px);
+      opacity: 0.35;
+      animation: drift 16s ease-in-out infinite alternate;
+    }
 
-        .water-fill {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
-            transition: height 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
+    .orb-1 {
+      width: 280px;
+      height: 280px;
+      background: #0ea5e9;
+      top: -60px;
+      left: -60px;
+    }
 
-        .wave-svg {
-            position: absolute;
-            top: -14px;
-            left: 0;
-            width: 200%;
-            height: 16px;
-            fill: #38bdf8;
-        }
+    .orb-2 {
+      width: 320px;
+      height: 320px;
+      background: #06b6d4;
+      bottom: 5%;
+      right: -80px;
+      animation-delay: -5s;
+    }
 
-        .wave-svg-back {
-            position: absolute;
-            top: -16px;
-            left: 0;
-            width: 200%;
-            height: 18px;
-            fill: rgba(56, 189, 248, 0.45);
-        }
+    .orb-3 {
+      width: 220px;
+      height: 220px;
+      background: #38bdf8;
+      top: 42%;
+      left: 35%;
+      animation-delay: -9s;
+    }
 
-        /* Glass Grid Item Transitions */
-        .glass-card {
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .glass-card:active {
-            transform: scale(0.92);
-        }
+    @keyframes drift {
+      0% { transform: translate(0px, 0px) scale(1); }
+      100% { transform: translate(28px, -32px) scale(1.12); }
+    }
 
-        /* Safe Area Support for Notched & Gesture Phones */
-        .safe-top {
-            padding-top: env(safe-area-inset-top, 0px);
-        }
-        .safe-bottom {
-            padding-bottom: calc(3rem + env(safe-area-inset-bottom, 0px));
-        }
+    .bubble {
+      position: absolute;
+      bottom: -40px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 30%, rgba(224, 242, 254, 0.45), rgba(56, 189, 248, 0.08));
+      border: 1px solid rgba(186, 230, 253, 0.25);
+      animation: rise linear infinite;
+    }
 
-        /* Animated Aquatic Ambient Background */
-        @keyframes orbDriftOne {
-            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-            33% { transform: translate3d(40px, -30px, 0) scale(1.08); }
-            66% { transform: translate3d(-25px, 35px, 0) scale(0.95); }
-        }
-        @keyframes orbDriftTwo {
-            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-            33% { transform: translate3d(-45px, 25px, 0) scale(1.06); }
-            66% { transform: translate3d(30px, -40px, 0) scale(0.94); }
-        }
-        @keyframes orbDriftThree {
-            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-            50% { transform: translate3d(25px, 30px, 0) scale(1.1); }
-        }
-        @keyframes bubbleRise {
-            0% {
-                transform: translateY(0) translateX(0) scale(0.85);
-                opacity: 0;
-            }
-            15% {
-                opacity: 0.45;
-            }
-            50% {
-                transform: translateY(-52vh) translateX(14px) scale(1);
-            }
-            85% {
-                opacity: 0.35;
-            }
-            100% {
-                transform: translateY(-110vh) translateX(-10px) scale(1.1);
-                opacity: 0;
-            }
-        }
+    @keyframes rise {
+      0% {
+        transform: translateY(0) translateX(0);
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.7;
+      }
+      85% {
+        opacity: 0.55;
+      }
+      100% {
+        transform: translateY(-110vh) translateX(18px);
+        opacity: 0;
+      }
+    }
 
-        .ambient-orb-1 {
-            animation: orbDriftOne 18s ease-in-out infinite;
-        }
-        .ambient-orb-2 {
-            animation: orbDriftTwo 22s ease-in-out infinite;
-        }
-        .ambient-orb-3 {
-            animation: orbDriftThree 16s ease-in-out infinite;
-        }
-        .ambient-bubble {
-            position: absolute;
-            bottom: -40px;
-            border-radius: 9999px;
-            background: radial-gradient(circle at 30% 30%, rgba(186, 230, 253, 0.45), rgba(56, 189, 248, 0.08));
-            border: 1px solid rgba(125, 211, 252, 0.22);
-            box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.25);
-            animation: bubbleRise linear infinite;
-        }
-    </style>
+    .glass-card {
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 20px 45px -15px rgba(2, 6, 23, 0.65);
+    }
+
+    .tank-ring {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      border-radius: 9999px;
+      overflow: hidden;
+      border: 3px solid rgba(56, 189, 248, 0.35);
+      background: rgba(2, 6, 23, 0.85);
+      box-shadow: inset 0 0 30px rgba(2, 132, 199, 0.25), 0 0 35px rgba(14, 165, 233, 0.18);
+    }
+
+    .tank-liquid {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 0%;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.72) 0%, rgba(2, 132, 199, 0.92) 100%);
+      transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tank-liquid::before {
+      content: "";
+      position: absolute;
+      top: -10px;
+      left: -25%;
+      width: 150%;
+      height: 20px;
+      background: rgba(186, 230, 253, 0.45);
+      border-radius: 45%;
+      animation: wave 4s ease-in-out infinite;
+    }
+
+    @keyframes wave {
+      0%, 100% { transform: translateX(-6%) rotate(0deg); }
+      50% { transform: translateX(6%) rotate(2deg); }
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased selection:bg-sky-500 selection:text-white safe-bottom relative overflow-x-hidden">
+<body class="antialiased selection:bg-sky-500/30">
+  <!-- Animated Background -->
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div id="bubblesContainer"></div>
+  </div>
 
-    <!-- Animated Aquatic Background Layer -->
-    <div aria-hidden="true" class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-        <!-- Deep Ocean Gradient Base -->
-        <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_#082f49_0%,_#090d16_58%,_#05080f_100%)]"></div>
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full bg-sky-500 text-slate-950 font-semibold text-sm shadow-lg">
+    Updated
+  </div>
 
-        <!-- Subtle Caustic Grid Mesh -->
-        <div class="absolute inset-0 opacity-[0.07]" style="background-image: radial-gradient(#38bdf8 1px, transparent 1px); background-size: 28px 28px;"></div>
-
-        <!-- Drifting Glowing Light Orbs -->
-        <div class="ambient-orb-1 absolute -top-24 -left-20 w-80 h-80 sm:w-[28rem] sm:h-[28rem] rounded-full bg-sky-500/20 blur-3xl"></div>
-        <div class="ambient-orb-2 absolute top-1/3 -right-24 w-72 h-72 sm:w-[26rem] sm:h-[26rem] rounded-full bg-cyan-400/15 blur-3xl"></div>
-        <div class="ambient-orb-3 absolute -bottom-24 left-1/4 w-80 h-80 sm:w-[30rem] sm:h-[30rem] rounded-full bg-blue-600/20 blur-3xl"></div>
-
-        <!-- Gentle Rising Water Bubbles -->
-        <div class="ambient-bubble w-3 h-3 left-[8%]" style="animation-duration: 14s; animation-delay: 0s;"></div>
-        <div class="ambient-bubble w-5 h-5 left-[18%]" style="animation-duration: 19s; animation-delay: 3s;"></div>
-        <div class="ambient-bubble w-2.5 h-2.5 left-[31%]" style="animation-duration: 13s; animation-delay: 6s;"></div>
-        <div class="ambient-bubble w-4 h-4 left-[46%]" style="animation-duration: 17s; animation-delay: 1.5s;"></div>
-        <div class="ambient-bubble w-6 h-6 left-[62%]" style="animation-duration: 21s; animation-delay: 4.5s;"></div>
-        <div class="ambient-bubble w-3 h-3 left-[75%]" style="animation-duration: 15s; animation-delay: 2s;"></div>
-        <div class="ambient-bubble w-4 h-4 left-[88%]" style="animation-duration: 18s; animation-delay: 7s;"></div>
-        <div class="ambient-bubble w-2 h-2 left-[94%]" style="animation-duration: 12s; animation-delay: 5s;"></div>
-    </div>
-
-    <!-- Top Navigation / Header -->
-    <header class="sticky top-0 z-30 bg-slate-950/75 backdrop-blur-xl border-b border-sky-500/15 safe-top">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/25 animate-float shrink-0">
-                    <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M12 2.5C12 2.5 5.5 10.2 5.5 14.8C5.5 18.4 8.4 21.3 12 21.3C15.6 21.3 18.5 18.4 18.5 14.8C18.5 10.2 12 2.5 12 2.5ZM9.3 15.1C9.3 16.6 10.5 17.8 12 17.8V19.3C9.7 19.3 7.8 17.4 7.8 15.1H9.3Z"/>
-                    </svg>
-                </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Aqua3500</h1>
-                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/25">3.5L Daily</span>
-                    </div>
-                    <p id="current-date-display" class="text-xs text-slate-400">Loading date...</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <button id="home-screen-btn" onclick="openInstallModal()" title="Add Aqua3500 to Home Screen"
-                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-semibold border border-sky-500/30 transition-all cursor-pointer">
-                    <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Add App</span>
-                </button>
-                <button id="undo-btn" onclick="undoLastDrink()" disabled
-                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none text-slate-300 text-xs font-medium border border-slate-800 transition-all cursor-pointer">
-                    <i data-lucide="undo-2" class="w-3.5 h-3.5 text-sky-400"></i>
-                    <span class="hidden sm:inline">Undo Last</span>
-                </button>
-                <button onclick="openResetModal()"
-                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-rose-950/50 text-slate-300 hover:text-rose-300 text-xs font-medium border border-slate-800 hover:border-rose-800/50 transition-all cursor-pointer">
-                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-rose-400"></i>
-                    <span class="hidden sm:inline">Reset Day</span>
-                </button>
-            </div>
+  <!-- App Container -->
+  <div class="relative z-10 max-w-xl mx-auto px-4 pt-4 space-y-4">
+    <!-- Top Bar -->
+    <header class="glass-card rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-400 to-cyan-600 flex items-center justify-center shrink-0 shadow-md shadow-sky-500/25">
+          <svg class="w-6 h-6 text-slate-950" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+          </svg>
         </div>
+        <div class="min-w-0">
+          <h1 class="font-bold text-lg leading-tight tracking-tight text-white truncate">Aqua3500</h1>
+          <p id="dateSubtitle" class="text-xs text-sky-200/80 truncate">Today • 3.50 L Goal (12 × 300 ml)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="undoBtn" type="button" title="Undo last drink" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition disabled:opacity-40">
+          Undo
+        </button>
+        <button id="resetBtn" type="button" title="Reset today's water" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-xs font-semibold text-rose-200 transition">
+          Reset
+        </button>
+      </div>
     </header>
 
-    <!-- Main Container -->
-    <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+    <!-- Goal Met Banner -->
+    <div id="goalBanner" class="hidden rounded-2xl bg-emerald-500/20 border border-emerald-400/40 px-4 py-3 text-emerald-100 text-sm font-medium flex items-center justify-between">
+      <span>Daily 3.50 L (3,500 ml) hydration goal completed!</span>
+      <span class="font-bold text-emerald-300">100%+</span>
+    </div>
 
-        <!-- Browser-Only Standalone App Install Prompt -->
-        <div id="browser-install-banner" class="hidden bg-gradient-to-r from-sky-950/90 via-slate-900/90 to-blue-950/90 backdrop-blur-xl border border-sky-500/30 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3 shadow-lg">
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300 shrink-0">
-                    <i data-lucide="download" class="w-4 h-4"></i>
-                </div>
-                <div class="min-w-0">
-                    <h2 class="text-xs sm:text-sm font-bold text-white truncate">Install Aqua3500 on Your Home Screen</h2>
-                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">Launch full-screen like a native app with its own droplet icon.</p>
-                </div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="openInstallModal()" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition cursor-pointer">
-                    How to Add
-                </button>
-                <button type="button" onclick="dismissInstallBanner()" aria-label="Dismiss install banner" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
+    <!-- Hydration Tank Card -->
+    <section class="glass-card rounded-3xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <span class="text-xs font-bold uppercase tracking-wider text-sky-300/90">Hydration Status</span>
+        <span id="statusBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/30">
+          In Progress
+        </span>
+      </div>
+
+      <div class="flex flex-col items-center justify-center my-2">
+        <div class="tank-ring flex items-center justify-center">
+          <div id="tankLiquid" class="tank-liquid"></div>
+          <div class="relative z-10 text-center px-3">
+            <div id="percentText" class="text-4xl font-extrabold text-white drop-shadow">0%</div>
+            <div id="litersText" class="text-sm font-semibold text-sky-100 mt-0.5">0.00 / 3.50 L</div>
+            <div id="mlText" class="text-xs text-sky-200/80 mt-0.5">0 / 3,500 ml</div>
+          </div>
         </div>
+      </div>
 
-        <!-- Goal Celebration Banner (Hidden until 3.5L reached) -->
-        <div id="goal-banner" class="hidden bg-gradient-to-r from-emerald-900/80 via-teal-900/80 to-emerald-900/80 backdrop-blur-xl border border-emerald-500/40 rounded-2xl p-4 flex items-center justify-between gap-4 shadow-lg">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
-                    <i data-lucide="trophy" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <h2 class="text-sm sm:text-base font-bold text-emerald-300">Daily 3.5L Hydration Goal Achieved!</h2>
-                    <p class="text-xs text-emerald-200/80">Awesome job! You've hit your 3,500 ml target for today.</p>
-                </div>
-            </div>
-            <button onclick="triggerConfetti()" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold border border-emerald-500/30 transition cursor-pointer shrink-0">
-                Celebrate 🎉
-            </button>
+      <div class="grid grid-cols-2 gap-3 mt-5">
+        <div class="rounded-2xl bg-slate-900/70 border border-slate-800 p-3.5 text-center">
+          <div class="text-xs text-slate-400">Remaining</div>
+          <div id="remainingMl" class="text-lg font-bold text-white mt-0.5">3,500 ml</div>
+          <div id="remainingL" class="text-xs text-sky-300/80">3.50 Liters left</div>
         </div>
+        <div class="rounded-2xl bg-slate-900/70 border border-slate-800 p-3.5 text-center">
+          <div class="text-xs text-slate-400">Glasses Left</div>
+          <div id="glassesLeft" class="text-lg font-bold text-sky-300 mt-0.5">12 glasses</div>
+          <div class="text-xs text-slate-400">of 300 ml each</div>
+        </div>
+      </div>
+    </section>
 
-        <!-- Top Grid: Visual Gauge & Quick Add Controls -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Quick Add Water -->
+    <section class="glass-card rounded-3xl p-5 space-y-4">
+      <div>
+        <h2 class="text-base font-bold text-white">Quick Add Water</h2>
+        <p class="text-xs text-slate-300/80">Tap a container size whenever you take a drink</p>
+      </div>
 
-            <!-- Left Column: Visual Progress Tank & Clarity Metrics (5 cols) -->
-            <section class="lg:col-span-5 bg-slate-900/75 backdrop-blur-xl border border-slate-800/80 rounded-3xl p-6 flex flex-col items-center justify-between shadow-xl relative overflow-hidden">
-                <!-- Subtle Background Glow -->
-                <div class="absolute -top-24 -left-24 w-48 h-48 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" data-add="300" class="add-preset rounded-2xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-slate-950 font-bold py-3.5 px-3 text-left transition shadow-md shadow-sky-500/20">
+          <div class="text-sm">+300 ml</div>
+          <div class="text-[11px] font-semibold opacity-85">1 Standard Glass</div>
+        </button>
 
-                <div class="w-full flex items-center justify-between mb-4">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Hydration Status</span>
-                    <span id="status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20">
-                        In Progress
-                    </span>
-                </div>
+        <button type="button" data-add="450" class="add-preset rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:scale-[0.99] border border-slate-700 text-white font-semibold py-3.5 px-3 text-left transition">
+          <div class="text-sm">+450 ml</div>
+          <div class="text-[11px] text-sky-200/80">1.5 Glasses</div>
+        </button>
 
-                <!-- Circular Animated Water Tank -->
-                <div class="relative my-2 flex items-center justify-center">
-                    <div class="water-tank w-52 h-52 sm:w-56 sm:h-56 rounded-full border-4 border-slate-800 bg-slate-950 flex items-center justify-center">
-                        <!-- Rising Water Level -->
-                        <div id="water-fill-bar" class="water-fill" style="height: 0%;">
-                            <!-- Back Wave -->
-                            <svg class="wave-svg-back animate-wave-slow" viewBox="0 0 1200 30" preserveAspectRatio="none">
-                                <path d="M0,15 C150,30 350,0 600,15 C850,30 1050,0 1200,15 L1200,30 L0,30 Z"></path>
-                            </svg>
-                            <!-- Front Wave -->
-                            <svg class="wave-svg animate-wave-fast" viewBox="0 0 1200 30" preserveAspectRatio="none">
-                                <path d="M0,15 C200,0 400,30 600,15 C800,0 1000,30 1200,15 L1200,30 L0,30 Z"></path>
-                            </svg>
-                        </div>
+        <button type="button" data-add="600" class="add-preset rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:scale-[0.99] border border-slate-700 text-white font-semibold py-3.5 px-3 text-left transition">
+          <div class="text-sm">+600 ml</div>
+          <div class="text-[11px] text-sky-200/80">2 Glasses</div>
+        </button>
 
-                        <!-- Center Overlay Stats -->
-                        <div class="relative z-10 text-center px-4 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
-                            <div id="percentage-text" class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight">0%</div>
-                            <div id="liters-text" class="text-sm sm:text-base font-semibold text-sky-200 mt-1">0.00 / 3.50 L</div>
-                            <div id="ml-text" class="text-xs text-slate-300 mt-0.5">0 / 3,500 ml</div>
-                        </div>
-                    </div>
-                </div>
+        <button id="customPresetBtn" type="button" class="rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 active:scale-[0.99] border border-cyan-400/35 text-cyan-100 font-semibold py-3.5 px-3 text-left transition">
+          <div id="customPresetLabel" class="text-sm">Custom Glass</div>
+          <div id="customPresetSub" class="text-[11px] text-cyan-200/80">Set or tap saved size</div>
+        </button>
+      </div>
 
-                <!-- Zero-Confusion Breakdown Cards -->
-                <div class="w-full grid grid-cols-2 gap-3 mt-6">
-                    <div class="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-3.5 text-center">
-                        <div class="text-xs text-slate-400 mb-1 flex items-center justify-center gap-1">
-                            <i data-lucide="hourglass" class="w-3.5 h-3.5 text-amber-400"></i> Remaining
-                        </div>
-                        <div id="remaining-ml-text" class="text-lg sm:text-xl font-bold text-white">3,500 ml</div>
-                        <div id="remaining-liters-text" class="text-xs text-slate-400">3.50 Liters left</div>
-                    </div>
+      <!-- Custom ml input -->
+      <form id="customForm" class="flex gap-2 pt-1">
+        <input
+          id="customMlInput"
+          type="number"
+          min="10"
+          max="3000"
+          step="10"
+          placeholder="Custom ml (e.g. 250 or 500)"
+          class="flex-1 rounded-xl bg-slate-950/75 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500"
+        />
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition shrink-0">
+          Add ml
+        </button>
+      </form>
+    </section>
 
-                    <div class="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-3.5 text-center">
-                        <div class="text-xs text-slate-400 mb-1 flex items-center justify-center gap-1">
-                            <i data-lucide="cup-soda" class="w-3.5 h-3.5 text-sky-400"></i> Glasses Left
-                        </div>
-                        <div id="remaining-glasses-text" class="text-lg sm:text-xl font-bold text-sky-400">12 glasses</div>
-                        <div class="text-xs text-slate-400">of 300 ml each</div>
-                    </div>
-                </div>
-            </section>
+    <!-- 12 Glasses Grid -->
+    <section class="glass-card rounded-3xl p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">12-Glass Tracker</h2>
+          <p class="text-xs text-slate-300/80">Each filled glass represents 300 ml</p>
+        </div>
+        <span id="glassesCountPill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-sky-300 border border-slate-700">
+          0 / 12
+        </span>
+      </div>
 
-            <!-- Right Column: Quick Add & Interactive 12-Glass Grid (7 cols) -->
-            <section class="lg:col-span-7 flex flex-col gap-6">
+      <div id="glassGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-2.5"></div>
+    </section>
 
-                <!-- Quick Add Buttons Card -->
-                <div class="bg-slate-900/75 backdrop-blur-xl border border-slate-800/80 rounded-3xl p-6 shadow-xl">
-                    <div class="flex items-center justify-between mb-4">
-                        <div>
-                            <h2 class="text-base sm:text-lg font-bold text-white">Quick Add Water</h2>
-                            <p class="text-xs text-slate-400">Tap a container size whenever you take a drink</p>
-                        </div>
-                    </div>
+    <!-- Today's Drink Log -->
+    <section class="glass-card rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Today's Log</h2>
+        <span id="entriesCount" class="text-xs text-slate-400">0 entries</span>
+      </div>
+      <div id="drinkLog" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+        <p class="text-xs text-slate-400 py-2">No water logged yet today. Tap a glass or button above to start.</p>
+      </div>
+    </section>
 
-                    <!-- Preset Serving Buttons -->
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        <button onclick="addWater(300, 'Standard Glass')"
-                            class="group bg-slate-950 hover:bg-sky-950/50 border border-slate-800 hover:border-sky-500/50 rounded-2xl p-3.5 flex flex-col items-center justify-center gap-1.5 transition-all active:sca
+    <!-- 7-Day History -->
+    <section class="glass-card rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Last 7 Days</h2>
+        <span class="text-xs text-sky-300/80">Goal: 3,500 ml/day</span>
+      </div>
+      <div id="weeklyBars" class="grid grid-cols-7 gap-2 items-end h-32 pt-4"></div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const GOAL_ML = 3500;
+      const GLASS_ML = 300;
+      const TOTAL_GLASSES = 12;
+      const STORAGE_KEY = "aqua3500_state_v1";
+
+      function getTodayKey(date = new Date()) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function formatTime(isoString) {
+        try {
+          const dt = new Date(isoString);
+          return dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        } catch {
+          return "";
+        }
+      }
+
+      function defaultState() {
+        const today = getTodayKey();
+        return {
+          date: today,
+          totalMl: 0,
+          customGlassMl: null,
+          logs: [],
+          history: { [today]: 0 }
+        };
+      }
+
+      function loadState() {
+        const today = getTodayKey();
+        let parsed = null;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) parsed = JSON.parse(raw);
+        } catch {
+          parsed = null;
+        }
+
+        const base = defaultState();
+        if (!parsed || typeof parsed !== "object") {
+          return base;
+        }
+
+        const history = parsed.history && typeof parsed.history === "object" ? parsed.history : {};
+        if (parsed.date && typeof parsed.totalMl === "number") {
+          history[parsed.date] = Math.max(history[parsed.date] || 0, parsed.totalMl);
+        }
+
+        if (parsed.date !== today) {
+          history[today] = history[today] || 0;
+          return {
+            date: today,
+            totalMl: 0,
+            customGlassMl: typeof parsed.customGlassMl === "number" && parsed.customGlassMl > 0 ? parsed.customGlassMl : null,
+            logs: [],
+            history
+          };
+        }
+
+        return {
+          date: today,
+          totalMl: Math.max(0, Number(parsed.totalMl) || 0),
+          customGlassMl: typeof parsed.customGlassMl === "number" && parsed.customGlassMl > 0 ? parsed.customGlassMl : null,
+          logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+          history
+        };
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        state.history[state.date] = state.totalMl;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add("hidden");
+        }, 2000);
+      }
+
+      function addWater(amountMl, label = "Water") {
+        const ml = Math.round(Number(amountMl));
+        if (!Number.isFinite(ml) || ml <= 0) return;
+        state.totalMl += ml;
+        state.logs.unshift({
+          id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+          ml,
+          label,
+          time: new Date().toISOString()
+        });
+        saveState();
+        renderAll();
+        showToast(`+${ml} ml added`);
+      }
+
+      function removeLog(id) {
+        const idx = state.logs.findIndex((item) => item.id === id);
+        if (idx === -1) return;
+        const removed = state.logs[idx];
+        state.logs.splice(idx, 1);
+        state.totalMl = Math.max(0, state.totalMl - (Number(removed.ml) || 0));
+        saveState();
+        renderAll();
+        showToast(`Removed ${removed.ml} ml`);
+      }
+
+      function undoLast() {
+        if (!state.logs.length) return;
+        const last = state.logs.shift();
+        state.totalMl = Math.max(0, state.totalMl - (Number(last.ml) || 0));
+        saveState();
+        renderAll();
+        showToast(`Undid ${last.ml} ml`);
+      }
+
+      function resetToday() {
+        state.totalMl = 0;
+        state.logs = [];
+        state.history[state.date] = 0;
+        saveState();
+        renderAll();
+        showToast("Today's water reset");
+      }
+
+      function setGlassTarget(glassIndex) {
+        // glassIndex is 1..12
+        const targetMl = glassIndex * GLASS_ML;
+        const diff = targetMl - state.totalMl;
+        if (diff > 0) {
+          addWater(diff, `Glass ${glassIndex} (${GLASS_ML} ml)`);
+        } else if (diff < 0) {
+          state.totalMl = Math.max(0, targetMl);
+          state.logs.unshift({
+            id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+            ml: diff,
+            label: `Adjusted to ${glassIndex} glasses`,
+            time: new Date().toISOString()
+          });
+          saveState();
+          renderAll();
+          showToast(`Set to ${glassIndex} glasses (${targetMl} ml)`);
+        }
+      }
+
+      function renderHeaderAndTank() {
+        const now = new Date();
+        const dateEl = document.getElementById("dateSubtitle");
+        if (dateEl) {
+          dateEl.textContent = now.toLocaleDateString(undefined, {
+            weekday: "short",
+            month: "short",
+            day: "numeric"
+          }) + " • 3.50 L Goal (12 × 300 ml)";
+        }
+
+        const pct = Math.min(100, Math.round((state.totalMl / GOAL_ML) * 100));
+        const visualFillPct = Math.min(100, (state.totalMl / GOAL_ML) * 100);
+        const remainingMl = Math.max(0, GOAL_ML - state.totalMl);
+        const remainingLiters = (remainingMl / 1000).toFixed(2);
+        const glassesLeft = Math.ceil(remainingMl / GLASS_ML);
+
+        const liquid = document.getElementById("tankLiquid");
+        if (liquid) liquid.style.height = `${visualFillPct}%`;
+
+        document.getElementById("percentText").textContent = `${pct}%`;
+        document.getElementById("litersText").textContent = `${(state.totalMl / 1000).toFixed(2)} / 3.50 L`;
+        document.getElementById("mlText").textContent = `${state.totalMl.toLocaleString()} / 3,500 ml`;
+        document.getElementById("remainingMl").textContent = `${remainingMl.toLocaleString()} ml`;
+        document.getElementById("remainingL").textContent = `${remainingLiters} Liters left`;
+        document.getElementById("glassesLeft").textContent = `${glassesLeft} ${glassesLeft === 1 ? "glass" : "glasses"}`;
+
+        const badge = document.getElementById("statusBadge");
+        const banner = document.getElementById("goalBanner");
+        if (state.totalMl >= GOAL_ML) {
+          badge.textContent = "Goal Met!";
+          badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/25 text-emerald-200 border border-emerald-400/40";
+          banner.classList.remove("hidden");
+        } else {
+          badge.textContent = "In Progress";
+          badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/30";
+          banner.classList.add("hidden");
+        }
+
+        document.getElementById("undoBtn").disabled = state.logs.length === 0;
+      }
+
+      function renderCustomPreset() {
+        const labelEl = document.getElementById("customPresetLabel");
+        const subEl = document.getElementById("customPresetSub");
+        if (state.customGlassMl) {
+          labelEl.textContent = `+${state.customGlassMl} ml`;
+          subEl.textContent = "Custom Glass (1-tap)";
+        } else {
+          labelEl.textContent = "Custom Glass";
+          subEl.textContent = "Set or tap saved size";
+        }
+      }
+
+      function renderGlassGrid() {
+        const grid = document.getElementById("glassGrid");
+        if (!grid) return;
+        const filledGlasses = Math.min(TOTAL_GLASSES, Math.floor(state.totalMl / GLASS_ML));
+        document.getElementById("glassesCountPill").textContent = `${filledGlasses} / ${TOTAL_GLASSES}`;
+
+        grid.innerHTML = "";
+        for (let i = 1; i <= TOTAL_GLASSES; i++) {
+          const isFilled = i <= filledGlasses;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = isFilled
+            ? "rounded-2xl py-3 px-2 bg-sky-500 text-slate-950 font-bold flex flex-
